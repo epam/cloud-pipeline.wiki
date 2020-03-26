@@ -1,1 +1,0 @@
-GitHub issue: https://github.com/epam/cloud-pipeline/issues/989
