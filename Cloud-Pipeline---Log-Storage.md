@@ -430,7 +430,7 @@ metadata:
 spec:
   ports:
   - protocol: TCP
-    port: ${CP_SEARCH_KIBANA_PORT:-45601}
+    port: ${CP_SEARCH_KIBANA_PORT}
     targetPort: 5601
     name: cp-log-store-kibana-port
   selector:
