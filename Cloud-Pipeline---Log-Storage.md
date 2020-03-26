@@ -14,6 +14,7 @@ This Tutorial goes through a process of manual setup infrastructure for logging 
   * Register elastic ingest pipelines (for api and edge logs)
   * Create index lifecycle policy, index template and index for security logs
   * Register repository for snapshots
+  * Mount cloud credentilas
 * Install Filebeat for api-srv pod
 * Install Filebeat for edge pod
 * Configure Kibana server pod
