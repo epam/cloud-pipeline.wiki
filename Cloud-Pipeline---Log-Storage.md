@@ -3,7 +3,7 @@ GitHub issue: https://github.com/epam/cloud-pipeline/issues/989
 
 # Manual setup of Log storage infrastructure
 
-This Tutorial goes through a process of manual setup infrastructure for GxP logging store feature (for cloud-pipeline version: c6bdd60).
+This Tutorial goes through a process of manual setup infrastructure for logging store feature (for cloud-pipeline version: c6bdd60).
 
 ### Main changes:
 
