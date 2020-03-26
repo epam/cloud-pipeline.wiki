@@ -358,8 +358,9 @@ LOG_BACKUP_REPO="{
 
 curl -H 'Content-Type: application/json' -XPUT localhost:9200/_snapshot/log_backup_repo -d "$LOG_BACKUP_REPO"
 
+envsubst < /root/.curator/curator-actions-template.yml > /root/.curator/curator-actions.yml
 cat > /etc/cron.d/curator-cron <<EOL
-0 0 * * * curator --config ~/.curator/curator.yml ~/.curator/curator-actions.yml
+0 0 * * * curator --config /root/.curator/curator.yml /root/.curator/curator-actions.yml
 EOL
 
 chmod 0644 /etc/cron.d/curator-cron
@@ -403,7 +404,7 @@ spec:
           args: ["-c", "/usr/local/bin/kibana-docker"]
           env:
             - name: ELASTICSEARCH_HOSTS
-              value: "http://${CP_SEARCH_ELK_ELASTIC_INTERNAL_HOST:-cp-search-elk.default.svc.cluster.local}:${CP_SEARCH_ELK_ELASTIC_INTERNAL_PORT:-30091}"
+              value: "http://${CP_SEARCH_ELK_INTERNAL_HOST}:${CP_SEARCH_ELK_ELASTIC_INTERNAL_PORT}"
           readinessProbe:
             httpGet:
               path: /
