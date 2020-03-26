@@ -21,6 +21,8 @@ This Tutorial goes through a process of manual setup infrastructure for GxP logg
 
 
 ### Custom docker for cp-search-elk pod
+<details>
+  <summary>Click to expand!</summary>
 ```
 FROM elasticsearch:6.8.3
 RUN bin/elasticsearch-plugin install repositiry-s3
@@ -39,8 +41,11 @@ RUN chmod +x /usr/local/bin/get-aws-profile
 ADD init.sh /init.sh
 RUN chmod +x /init.sh
 ```
+</details>
 
 ### curator.yml
+<details>
+  <summary>Click to expand!</summary>
 ```
 client:
   hosts:
@@ -62,8 +67,11 @@ logging:
   logformat: default
   blacklist: ['elasticsearch', 'urllib3']
 ```
+</details>
 
 ### curator-actions-template.yml
+<details>
+  <summary>Click to expand!</summary>
 ```
 actions:
   1:
@@ -107,10 +115,13 @@ actions:
       source: creation_date
       direction: older
       unit: days
-      unit_count: 30
+      unit_count: ${CP_SECURITY_LOGS_ELASTIC_BACKUP_DAYS}
 ```
+</details>
 
 ### get-aws-profile.sh
+<details>
+  <summary>Click to expand!</summary>
 ```
 #!/bin/bash
 
@@ -248,6 +259,7 @@ fi
 
 exit 0
 ```
+</details>
 
 ### init.sh
 ```
