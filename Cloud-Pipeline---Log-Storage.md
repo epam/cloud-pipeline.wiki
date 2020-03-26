@@ -17,6 +17,7 @@ This Tutorial goes through a process of manual setup infrastructure for GxP logg
 * Install Filebeat for api-srv pod
 * Install Filebeat for edge pod
 * Configure Kibana server pod
+* Expand `install-config` with new env vars
 
 
 ### Custom docker for cp-search-elk pod
@@ -487,3 +488,13 @@ processors:
       fields: ["log", "offset", "beat", "agent", "log.offset", "esc" ]
 ```
 
+### Expand install-config with new env vars
+
+```
+...
+CP_SECURITY_LOGS_ELASTIC_PREFIX=security_log
+CP_LOGS_ELASTIC_BACKUP_REPO=
+CP_SECURITY_LOGS_ELASTIC_BACKUP_DAYS=365
+CP_SECURITY_LOGS_ROLLOVER_DAYS=20
+...
+```
