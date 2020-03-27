@@ -30,7 +30,7 @@ RUN bin/elasticsearch-plugin install repositiry-s3
 RUN wget https://packages.elastic.co/curator/5/centos/7/Packages/elasticsearch-curator-5.8.1-1.x86_64.rpm && \
     rpm -vi elasticsearch-curator-5.8.1-1.x86_64.rpm && \
     rm elasticsearch-curator-5.8.1-1.x86_64.rpm && mkdir ~/.curator
-RUN yum update -y && yum install cronie -q -y
+RUN yum update -y && yum install cronie gettext -q -y
 
 ADD curator.yml ~/.curator/curator.yml
 ADD curator-actions.yml ~/.curator/curator-actions.yml
