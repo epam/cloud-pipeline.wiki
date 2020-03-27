@@ -77,7 +77,7 @@ actions:
       creation_date).
     options:
       allow_ilm_indices: True
-      repository: ${CP_LOGS_ELASTIC_BACKUP_REPO}
+      repository: log_backup_repo
       name: snapshot-%Y%m%d%H
       ignore_unavailable: False
       include_global_state: True
@@ -100,7 +100,7 @@ actions:
       Delete snapshots from the selected repository older than 30 days
       (based on creation_date), for 'snapshot-' prefixed snapshots.
     options:
-      repository: ${CP_LOGS_ELASTIC_BACKUP_REPO}
+      repository: log_backup_repo
       disable_action: False
     filters:
     - filtertype: pattern
@@ -260,35 +260,35 @@ echo eval(get-aws-profile --secret) | bin/elasticsearch-keystore add s3.client.d
 
 ulimit -n 65536 && sysctl -w vm.max_map_count=262144 && /usr/local/bin/docker-entrypoint.sh &
 
-ILM_POLICY='{
-  "policy": {
-    "phases": {
-      "hot": {
-        "actions": {
-          "rollover": {
-            "max_age": "1d" 
+ILM_POLICY="{
+  \"policy\": {
+    \"phases\": {
+      \"hot\": {
+        \"actions\": {
+          \"rollover\": {
+            \"max_age\": \"1d\"
           }
         }
       },
-      "delete": {
-        "min_age": "20d",
-        "actions": {
-          "delete": {} 
+      \"delete\": {
+        \"min_age\": \"${CP_SECURITY_LOGS_ROLLOVER_DAYS:-20}d\",
+        \"actions\": {
+          \"delete\": {}
         }
       }
     }
   }
-}' 
+}"
 
 curl -H 'Content-Type: application/json' -XPUT localhost:9200/_ilm/policy/security_log_policy -d "$ILM_POLICY"
 
 INDEX_TEMPLATE="{
-  \"index_patterns\": [\"${CP_SECURITY_LOGS_ELASTIC_PREFIX:-security_log}-*\"],                 
+  \"index_patterns\": [\"${CP_SECURITY_LOGS_ELASTIC_PREFIX:-security_log}-*\"],
   \"settings\": {
     \"number_of_shards\": 1,
     \"number_of_replicas\": 0,
-    \"index.lifecycle.name\": \"security_log_policy\",      
-    \"index.lifecycle.rollover_alias\": \"security_log\"    
+    \"index.lifecycle.name\": \"security_log_policy\",
+    \"index.lifecycle.rollover_alias\": \"${CP_SECURITY_LOGS_ELASTIC_PREFIX:-security_log}\"
   }
 }"
 
@@ -309,7 +309,7 @@ EDGE_PIPELINE='{
       {
         "grok": {
           "field": "message",
-          "patterns": [".* \\[SECURITY\\] Application: %{GREEDYDATA:application}; User: %{DATA:user};.*"]
+          "patterns": ["%{DATESTAMP:log_timestamp} %{GREEDYDATA} Application: %{GREEDYDATA:application}; User: %{DATA:user}; %{GREEDYDATA}"]
         }
       },
        {
@@ -317,47 +317,111 @@ EDGE_PIPELINE='{
            "field": "fields.type",
            "target_field": "type"
          }
-       }, 
+       },
        {
          "rename": {
            "field": "fields.service",
            "target_field": "service_name"
          }
+       },
+       {
+         "rename": {
+           "field": "host.name",
+           "target_field": "hostname"
+         }
+       },
+       {
+         "date": {
+            "field" : "log_timestamp",
+            "target_field" : "message_timestamp",
+            "formats" : ["yy/MM/dd HH:mm:ss"]
+         }
+       },
+       {
+         "remove": {
+           "field": "log_timestamp",
+           "ignore_missing": true,
+           "ignore_failure": true
+          }
+       },
+       {
+         "remove": {
+           "field": "fields",
+           "ignore_missing": true,
+           "ignore_failure": true
+          }
+       },
+       {
+         "remove": {
+           "field": "host",
+           "ignore_missing": true,
+           "ignore_failure": true
+          }
        }
-
     ]
-
 }'
 
 curl -H 'Content-Type: application/json' -XPUT localhost:9200/_ingest/pipeline/edge -d "$EDGE_PIPELINE"
 
-API_SRV_PIPELINE='{
+API_SRV_PIPELINE="{
 
-    "description" : "Log data extraction pipeline from API server",
-    "processors": [
+    \"description\" : \"Log data extraction pipeline from API server\",
+    \"processors\": [
        {
-         "rename": {
-           "field": "fields.type",
-           "target_field": "type"
+         \"rename\": {
+           \"field\": \"fields.type\",
+           \"target_field\": \"type\"
          }
-       }, 
+       },
        {
-         "rename": {
-           "field": "fields.service",
-           "target_field": "service_name"
+         \"rename\": {
+           \"field\": \"fields.service\",
+           \"target_field\": \"service_name\"
          }
+       },
+       {
+         \"rename\": {
+           \"field\": \"host.name\",
+           \"target_field\": \"hostname\"
+         }
+       },
+       {
+         \"date\": {
+            \"field\" : \"timestamp\",
+            \"target_field\" : \"message_timestamp\",
+            \"formats\" : [\"yyyy-MM-dd'T'HH:mm:ss.SSSZ\"]
+         }
+       },
+       {
+         \"remove\": {
+           \"field\": \"timestamp\",
+           \"ignore_missing\": true,
+           \"ignore_failure\": true
+          }
+       },
+       {
+         \"remove\": {
+           \"field\": \"fields\",
+           \"ignore_missing\": true,
+           \"ignore_failure\": true
+          }
+       },
+       {
+         \"remove\": {
+           \"field\": \"host\",
+           \"ignore_missing\": true,
+           \"ignore_failure\": true
+          }
        }
-
     ]
-
-}'
+}"
 
 curl -H 'Content-Type: application/json' -XPUT localhost:9200/_ingest/pipeline/api_server -d "$API_SRV_PIPELINE"
 
 LOG_BACKUP_REPO="{
   \"type\": \"s3\",
   \"settings\": {
-    \"bucket\": \"${CP_LOG_ELASTIC_BACKUP_REPO:-log_backup_repo}\"
+    \"bucket\": \"${CP_LOG_ELASTIC_BACKUP_REPO:-cloud-pipeline-log-storage}\"
   }
 }"
 
@@ -453,7 +517,7 @@ rpm -vi filebeat-6.8.3-x86_64.rpm
 setup.template.name: "security_log"
 setup.template.pattern: "security_log*"
 output.elasticsearch:
-  hosts: ["http://${CP_SEARCH_ELK_ELASTIC_INTERNAL_HOST}:${CP_SEARCH_ELK_ELASTIC_INTERNAL_PORT}"]
+  hosts: ["http://${CP_SEARCH_ELK_INTERNAL_HOST}:${CP_SEARCH_ELK_ELASTIC_INTERNAL_PORT}"]
   pipeline: "api_server"
   index: "security_log"
 filebeat:
@@ -475,7 +539,7 @@ processors:
 setup.template.name: "security_log"
 setup.template.pattern: "security_log*"
 output.elasticsearch:
-  hosts: ["http://${CP_SEARCH_ELK_ELASTIC_INTERNAL_HOST:-cp-search-elk.default.svc.cluster.local}:${CP_SEARCH_ELK_ELASTIC_INTERNAL_PORT:-30091}"]
+  hosts: ["http://${CP_SEARCH_ELK_INTERNAL_HOST}:${CP_SEARCH_ELK_ELASTIC_INTERNAL_PORT}"]
   pipeline: "edge"
   index: "security_log"
 filebeat:
@@ -497,6 +561,7 @@ processors:
 ```
 ...
 CP_SECURITY_LOGS_ELASTIC_PREFIX=security_log
+# s3 bucket for elastic repositiry
 CP_LOGS_ELASTIC_BACKUP_REPO=
 CP_SECURITY_LOGS_ELASTIC_BACKUP_DAYS=365
 CP_SECURITY_LOGS_ROLLOVER_DAYS=20
