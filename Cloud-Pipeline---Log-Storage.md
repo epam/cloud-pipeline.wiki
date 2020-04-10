@@ -289,6 +289,143 @@ INDEX_TEMPLATE="{
     \"number_of_replicas\": 0,
     \"index.lifecycle.name\": \"security_log_policy\",
     \"index.lifecycle.rollover_alias\": \"${CP_SECURITY_LOGS_ELASTIC_PREFIX:-security_log}\"
+  },
+  \"mappings\": {
+    \"doc\" : {
+      \"properties\": {
+        \"@timestamp\": {
+          \"type\": \"date\"
+        },
+        \"event_id\": {
+          \"type\": \"long\"
+        },
+        \"hostname\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"application\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"level\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"loggerName\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"message\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"message_timestamp\": {
+          \"type\": \"date\"
+        },
+        \"service_account\": {
+          \"type\": \"boolean\"
+        },
+        \"service_name\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"source\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"thread\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"thrown\": {
+          \"properties\": {
+            \"commonElementCount\": {
+              \"type\": \"long\"
+            },
+            \"extendedStackTrace\": {
+              \"type\": \"text\",
+              \"fields\": {
+                \"keyword\": {
+                  \"type\": \"keyword\"
+                }
+              }
+            },
+            \"localizedMessage\": {
+              \"type\": \"text\",
+              \"fields\": {
+                \"keyword\": {
+                  \"type\": \"keyword\"
+                }
+              }
+            },
+            \"message\": {
+              \"type\": \"text\",
+              \"fields\": {
+                \"keyword\": {
+                  \"type\": \"keyword\"
+                }
+              }
+            },
+            \"name\": {
+              \"type\": \"text\",
+              \"fields\": {
+                \"keyword\": {
+                  \"type\": \"keyword\"
+                }
+              }
+            }
+          }
+        },
+        \"type\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        },
+        \"user\": {
+          \"type\": \"text\",
+          \"fields\": {
+            \"keyword\": {
+              \"type\": \"keyword\"
+            }
+          }
+        }
+      }
+    }
   }
 }"
 
@@ -302,64 +439,86 @@ INDEX="{
 
 curl -H 'Content-Type: application/json' -XPUT localhost:9200/%3C${CP_SECURITY_LOGS_ELASTIC_PREFIX:-security_log}-%7Bnow%2Fm%7Byyyy.MM.dd%7D%7D-0000001%3E -d "$INDEX_TEMPLATE"
 
-EDGE_PIPELINE='{
+EDGE_PIPELINE="{
 
-    "description" : "Log data extraction pipeline from EDGE",
-    "processors": [
+    \"description\" : \"Log data extraction pipeline from EDGE\",
+    \"processors\": [
       {
-        "grok": {
-          "field": "message",
-          "patterns": ["%{DATESTAMP:log_timestamp} %{GREEDYDATA} Application: %{GREEDYDATA:application}; User: %{DATA:user}; %{GREEDYDATA}"]
+        \"grok\": {
+          \"field\": \"message\",
+          \"patterns\": [\"%{DATESTAMP:log_timestamp} %{GREEDYDATA} Application: %{GREEDYDATA:application}; User: %{DATA:user}; %{GREEDYDATA}\"]
         }
       },
        {
-         "rename": {
-           "field": "fields.type",
-           "target_field": "type"
+         \"rename\": {
+           \"field\": \"fields.type\",
+           \"target_field\": \"type\"
          }
        },
        {
-         "rename": {
-           "field": "fields.service",
-           "target_field": "service_name"
+         \"set\": {
+           \"field\": \"service_account\",
+           \"value\": false,
+           \"ignore_failure\": true
+          }
+       },
+        {
+         \"script\": {
+           \"ignore_failure\": false,
+           \"lang\": \"painless\",
+           \"source\": \"ctx.event_id=System.nanoTime()\"
          }
        },
        {
-         "rename": {
-           "field": "host.name",
-           "target_field": "hostname"
-         }
-       },
-       {
-         "date": {
-            "field" : "log_timestamp",
-            "target_field" : "message_timestamp",
-            "formats" : ["yy/MM/dd HH:mm:ss"]
-         }
-       },
-       {
-         "remove": {
-           "field": "log_timestamp",
-           "ignore_missing": true,
-           "ignore_failure": true
+         \"set\": {
+           \"if\": \"ctx.user.equalsIgnoreCase('$CP_DEFAULT_ADMIN_NAME')\",
+           \"field\": \"service_account\",
+           \"value\": true,
+           \"ignore_failure\": true
           }
        },
        {
-         "remove": {
-           "field": "fields",
-           "ignore_missing": true,
-           "ignore_failure": true
+         \"rename\": {
+           \"field\": \"fields.service\",
+           \"target_field\": \"service_name\"
+         }
+       },
+       {
+         \"rename\": {
+           \"field\": \"host.name\",
+           \"target_field\": \"hostname\"
+         }
+       },
+       {
+         \"date\": {
+            \"field\" : \"log_timestamp\",
+            \"target_field\" : \"message_timestamp\",
+            \"formats\" : [\"yy/MM/dd HH:mm:ss\"]
+         }
+       },
+       {
+         \"remove\": {
+           \"field\": \"log_timestamp\",
+           \"ignore_missing\": true,
+           \"ignore_failure\": true
           }
        },
        {
-         "remove": {
-           "field": "host",
-           "ignore_missing": true,
-           "ignore_failure": true
+         \"remove\": {
+           \"field\": \"fields\",
+           \"ignore_missing\": true,
+           \"ignore_failure\": true
+          }
+       },
+       {
+         \"remove\": {
+           \"field\": \"host\",
+           \"ignore_missing\": true,
+           \"ignore_failure\": true
           }
        }
     ]
-}'
+}"
 
 curl -H 'Content-Type: application/json' -XPUT localhost:9200/_ingest/pipeline/edge -d "$EDGE_PIPELINE"
 
@@ -371,6 +530,27 @@ API_SRV_PIPELINE="{
          \"rename\": {
            \"field\": \"fields.type\",
            \"target_field\": \"type\"
+         }
+       },
+       {
+         \"set\": {
+           \"field\": \"service_account\",
+           \"value\": false,
+           \"ignore_failure\": true
+          }
+       },
+       {
+         \"set\": {
+           \"if\": \"ctx.user.equalsIgnoreCase('$CP_DEFAULT_ADMIN_NAME')\",
+           \"field\": \"service_account\",
+           \"value\": true
+          }
+       },
+       {
+         \"script\": {
+           \"ignore_failure\": false,
+           \"lang\": \"painless\",
+           \"source\": \"ctx.event_id=System.nanoTime()\"
          }
        },
        {
@@ -421,7 +601,8 @@ curl -H 'Content-Type: application/json' -XPUT localhost:9200/_ingest/pipeline/a
 LOG_BACKUP_REPO="{
   \"type\": \"s3\",
   \"settings\": {
-    \"bucket\": \"${CP_LOG_ELASTIC_BACKUP_REPO:-cloud-pipeline-log-storage}\"
+    \"bucket\": \"${CP_PREF_STORAGE_SYSTEM_STORAGE_NAME}\",
+    \"base_path\": \"log_backup_repo\"
   }
 }"
 
