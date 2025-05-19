@@ -1,5 +1,5 @@
 ```
-PASS=$(echo "USER_NAME:TOKEN" | base64)
+PASS=$(echo "USER_NAME:TOKEN" | base64 --wrap 0)
 
 TOKEN=$(curl -v "https://REGISTRY_DOMAIN:REGISTRY_PORT/pipeline/restapi/dockerRegistry/oauth?account=USER_NAME&client_id=docker&offline_token=true&service=REGISTRY_DOMAIN:REGISTRY_PORT&scope=repository:TOOL_GROUP/TOOL_NAME:pull" \
     -H "Accept: application/json" \
