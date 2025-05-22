@@ -18,6 +18,24 @@ export REGISTRY_BUCKET_NAME="cloud-pipeline-registry"
 rm -f /etc/yum.repos.d/docker-ce.repo
 yum install -y docker-20.10*
 
+systemctl start docker
+mkdir -p /opt/docker-system-images && \
+wget "https://cloud-pipeline-oss-builds.s3.amazonaws.com/tools/kube/1.15.4/docker/calico-node-v3.14.1-nft.tar" -O /opt/docker-system-images/calico-node-v3.14.1-nft.tar && \
+wget "https://cloud-pipeline-oss-builds.s3.amazonaws.com/tools/kube/1.15.4/docker/calico-pod2daemon-flexvol-v3.14.1.tar" -O /opt/docker-system-images/calico-pod2daemon-flexvol-v3.14.1.tar && \
+wget "https://cloud-pipeline-oss-builds.s3.amazonaws.com/tools/kube/1.15.4/docker/calico-cni-v3.14.1.tar" -O /opt/docker-system-images/calico-cni-v3.14.1.tar && \
+wget "https://cloud-pipeline-oss-builds.s3.amazonaws.com/tools/kube/1.15.4/docker/k8s.gcr.io-kube-proxy-v1.15.4-nft.tar" -O /opt/docker-system-images/k8s.gcr.io-kube-proxy-v1.15.4-nft.tar && \
+wget "https://cloud-pipeline-oss-builds.s3.amazonaws.com/tools/kube/1.15.4/docker/quay.io-coreos-flannel-v0.11.0-nft.tar" -O /opt/docker-system-images/quay.io-coreos-flannel-v0.11.0-nft.tar && \
+wget "https://cloud-pipeline-oss-builds.s3.amazonaws.com/tools/kube/1.15.4/docker/k8s.gcr.io-pause-3.1.tar" -O /opt/docker-system-images/k8s.gcr.io-pause-3.1.tar
+ 
+docker load -i /opt/docker-system-images/calico-node-v3.14.1-nft.tar && \
+docker load -i /opt/docker-system-images/calico-pod2daemon-flexvol-v3.14.1.tar && \
+docker load -i /opt/docker-system-images/calico-cni-v3.14.1.tar && \
+docker load -i /opt/docker-system-images/k8s.gcr.io-kube-proxy-v1.15.4-nft.tar && \
+docker load -i /opt/docker-system-images/quay.io-coreos-flannel-v0.11.0-nft.tar && \
+docker load -i /opt/docker-system-images/k8s.gcr.io-pause-3.1.tar
+
+systemctl stop docker
+
 # Deploy kube
 cat <<EOF >/etc/sysctl.d/k8s.conf
 net.bridge.bridge-nf-call-ip6tables = 1
