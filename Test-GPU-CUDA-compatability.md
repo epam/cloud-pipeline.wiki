@@ -1,3 +1,4 @@
+```
 # 1. For DIND-enabled instances - run appropriate cuda version to test
 docker run -it --rm --runtime=nvidia --privileged -e NVIDIA_VISIBLE_DEVICES=all -e NVIDIA_DRIVER_CAPABILITIES="compute,utility" nvidia/cuda:12.4.1-runtime-rockylinux8 bash
 docker run -it --rm --runtime=nvidia --privileged -e NVIDIA_VISIBLE_DEVICES=all -e NVIDIA_DRIVER_CAPABILITIES="compute,utility" nvidia/cuda:11.3.1-runtime-rockylinux8 bash
@@ -36,3 +37,4 @@ EOF
 nvidia-smi
 # - shall report three lines: True/False - if cuda is available, Number of GPUs, First GPU model
 python t.py
+```
