@@ -24,7 +24,7 @@ Then, SSH to the Core instance:
    ```
    cp /opt/root/az/secret.json /opt/root/az/credentials
    ```
-4. Navigate to `cd /opt/root/az` and update credentials in `kube`:
+4. Navigate to `cd /opt/root/az` and update credentials within `kubectl`:
    ```
    kubectl delete secret cp-cloud-credentials
    kubectl create secret generic cp-cloud-credentials --from-file credentials
