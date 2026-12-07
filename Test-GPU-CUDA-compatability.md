@@ -5,7 +5,6 @@ docker run -it --rm --runtime=nvidia --privileged -e NVIDIA_VISIBLE_DEVICES=all 
 # And others from https://hub.docker.com/r/nvidia/cuda/tags
 # Main requirement - host drivers shall support selected cuda version (can be checked via nvidia-smi)
 
-
 # 2. Install python
 yum install -y bzip2 && \
 mkdir -p /opt/local/mamba && \
@@ -21,7 +20,7 @@ micromamba install -y python==3.9
 # 3. Install pytorch which matches cuda version. Available options are: https://pytorch.org/get-started/previous-versions/ (choose pip approach)
 # E.g. for CUDA 11.3:
 pip install torch==1.12.1+cu113 torchvision==0.13.1+cu113 torchaudio==0.12.1 --extra-index-url https://download.pytorch.org/whl/cu113
-# Or for CUDA 11.3:
+# Or for CUDA 12.4:
 pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
 
 # 5. Create a test script which checks if pytorch can use GPUs
